@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Groq AI Chatbot</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="app">
+        <header>
+            <h2>💙 Groq AI Assistant</h2>
+            <span>Powered by Llama AI</span>
+        </header>
+
+        <main id="chat">
+            <div class="message bot">
+                Hello! 👋 I'm your AI assistant. How can I help you?
+            </div>
+        </main>
+
+        <form id="chat-form">
+            <input
+                id="message"
+                type="text"
+                placeholder="Ask me anything..."
+                autocomplete="off"
+                required
+            >
+            <button type="submit" id="send">Send</button>
+        </form>
+        <footer>Powered by Groq API</footer>
+    </div>
+
+    <script>
+        const chat = document.getElementById("chat");
+        const form = document.getElementById("chat-form");
+        const input = document.getElementById("message");
+        const send = document.getElementById("send");
+
+        const history = [];
+
+        function addMessage(text, type) {
+            const div = document.createElement("div");
+            div.className = "message " + type;
+            div.textContent = text;
+            chat.appendChild(div);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            const message = input.value.trim();
+            if (!message || send.disabled) return;
+
+            addMessage(message, "user");
+            history.push({ role: "user", content: message });
+
+            input.value = "";
+            send.disabled = true;
+            send.textContent = "...";
+
+            try {
+                const response = await fetch("/chat", {
+                    method: "POST",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({messages: history})
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || "Request failed");
+                }
+
+                addMessage(data.reply, "bot");
+                history.push({
+                    role: "assistant",
+                    content: data.reply
+                });
+
+            } catch (error) {
+                addMessage("Error: " + error.message, "bot");
+                history.pop();
+            } finally {
+                send.disabled = false;
+                send.textContent = "Send";
+                input.focus();
+            }
+        });
+    </script>
+</body>
+</html>
